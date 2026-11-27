@@ -380,7 +380,7 @@ void main() {
 }`;
 
 async function createViewer() {
-    const response = await fetch(new URL('./calvin-avatar.glb?v=2', import.meta.url));
+    const response = await fetch(new URL('./calvin-avatar.glb?v=3', import.meta.url));
     if (!response.ok) throw new Error('Avatar model could not load');
     const model = readAvatar(await response.arrayBuffer());
     const gl = canvas.getContext('webgl2', { alpha: true, antialias: true });
@@ -451,12 +451,16 @@ async function createViewer() {
             };
             const low = band(180, 850);
             const mid = band(850, 2400);
-            const balance = (low - mid) / 68;
-            round = jaw * clamp(balance + 0.12, 0, .68);
-            spread = jaw * clamp(0.34 - balance, 0, .68);
+            const hiss = band(3000, 6500);
+            const balance = (low - mid) / 55;
+            // Fricatives keep a narrower opening even when the sound is loud.
+            const narrow = clamp((hiss - low + 12) / 65, 0, 1);
+            jaw *= (1 - .70 * narrow);
+            round = Math.sqrt(jaw) * clamp(balance - .05, 0, .82);
+            spread = Math.sqrt(jaw) * clamp(.28 - balance + .3 * narrow, 0, .80);
         }
         for (const [index, target] of [jaw, round, spread].entries()) {
-            const tau = target > weights[index] ? 36 : 72;
+            const tau = target > weights[index] ? 30 : 48;
             weights[index] += (target - weights[index]) * (1 - Math.exp(-dt / tau));
             if (Math.abs(weights[index]) < .001) weights[index] = 0;
         }
@@ -482,7 +486,7 @@ async function createViewer() {
     }
 
     function rotate(dx, dy) {
-        yaw = (yaw + dx) % (Math.PI * 2);
+        yaw = clamp(yaw + dx, -.72, .72);
         pitch = clamp(pitch + dy, -.14, .14);
     }
     const pointerDistance = () => {
