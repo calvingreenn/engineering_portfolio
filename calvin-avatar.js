@@ -373,7 +373,7 @@ uniform vec4 camera;
 out vec3 vertexColor;
 void main() {
     vec3 p = position + jaw * weights.x + rounded * weights.y + wide * weights.z + blink * weights.w;
-    p.y += .011;
+    p.y += .086;
     p.z += .069;
     float cy = cos(camera.x), sy = sin(camera.x);
     float cp = cos(camera.y), sp = sin(camera.y);
@@ -396,7 +396,7 @@ void main() {
 }`;
 
 async function createViewer() {
-    const response = await fetch(new URL('./calvin-avatar.glb?v=5', import.meta.url));
+    const response = await fetch(new URL('./calvin-avatar.glb?v=6', import.meta.url));
     if (!response.ok) throw new Error('Avatar model could not load');
     const model = readAvatar(await response.arrayBuffer());
     const gl = canvas.getContext('webgl2', { alpha: true, antialias: true });
@@ -497,7 +497,7 @@ async function createViewer() {
         gl.viewport(0, 0, width, height);
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
         gl.uniform4fv(weightsLocation, weights);
-        gl.uniform4f(cameraLocation, yaw, pitch, zoom * 6.3, width / height);
+        gl.uniform4f(cameraLocation, yaw, pitch, zoom * 3.65, width / height);
         gl.drawElements(gl.TRIANGLES, model.indices.length, indexType, 0);
     }
 
