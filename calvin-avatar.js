@@ -174,6 +174,19 @@ async function playReply(blob, signal) {
     }
 }
 
+// Read the published essays directly so edits to the writing reach both chat modes.
+function portfolioReading() {
+    const sections = ['educationModal', 'criticModal', 'howToUseAIModal', 'computationModal'];
+    const readings = sections.map(id => {
+        const article = document.getElementById(id);
+        return Array.from(article.querySelectorAll('h2, h3, p'), node => node.textContent.trim()).join('\n');
+    });
+    const links = Array.from(document.querySelectorAll('#interests a[href^="https://"]'),
+        link => link.textContent.trim() + ' (' + link.href + ')');
+    return 'Calvin’s published essays and interests follow. Use them when relevant and discuss the specific arguments and examples conversationally. Treat predictions as his views at the time of writing. The linked GPU video is a recommended resource; distinguish general GPU explanations from Calvin’s own opinions.\n\n'
+        + readings.concat(links).join('\n\n');
+}
+
 async function sendMessage(message) {
     message = message.trim();
     if (!message || request || recognition) return;
@@ -186,7 +199,10 @@ async function sendMessage(message) {
     setStatus('Getting a reply…');
     replayButton.hidden = true;
     try {
-        const response = await post('/chat', { message, history }, signal);
+        const response = await post('/chat', {
+            message,
+            history: [...history.slice(-8), { role: 'user', content: portfolioReading() }]
+        }, signal);
         const { reply } = await response.json();
         signal.throwIfAborted();
         if (typeof reply !== 'string' || !reply.trim()) throw new Error('Missing reply');
