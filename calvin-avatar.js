@@ -370,9 +370,26 @@ layout(location=4) in vec3 wide;
 layout(location=5) in vec3 blink;
 uniform vec4 weights;
 uniform vec4 camera;
+uniform vec4 pose;
 out vec3 vertexColor;
 void main() {
     vec3 p = position + jaw * weights.x + rounded * weights.y + wide * weights.z + blink * weights.w;
+    // Compress the captured eye opening while the surrounding lid skin follows it.
+    vec2 eye = position.x < -.004 ? vec2(-.0354,.0047) : vec2(.0274,.0039);
+    vec2 d = position.xy - eye;
+    float eyelid = (1.0-smoothstep(.009,.016,abs(d.x))) * smoothstep(-.024,-.009,position.z);
+    float eyeHeight = d.y + .0015;
+    float lidFalloff = 1.0-smoothstep(.004,.012,abs(eyeHeight));
+    p.y -= weights.w * eyelid * lidFalloff * clamp(eyeHeight,-.003,.005);
+
+    float neck = smoothstep(-.174,-.083,position.y);
+    float breath = pose.w * (1.0-smoothstep(-.14,-.045,position.y));
+    p.y += breath * .0013;
+    p.z += breath * .0011;
+    vec3 pivot = vec3(0.0,-.135,-.054);
+    vec3 head = p-pivot;
+    // These small-angle rotations pivot the head above the collar.
+    p += neck * cross(pose.xyz,head);
     p.y += .086;
     p.z += .069;
     float cy = cos(camera.x), sy = sin(camera.x);
@@ -413,6 +430,7 @@ async function createViewer() {
     gl.linkProgram(program);
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
     gl.useProgram(program);
+    const poseLocation = gl.getUniformLocation(program, 'pose');
     const weightsLocation = gl.getUniformLocation(program, 'weights');
     const cameraLocation = gl.getUniformLocation(program, 'camera');
 
@@ -446,6 +464,11 @@ async function createViewer() {
     let lastFrame = 0;
     let nextBlink = performance.now() + 2400;
     let lastDrawn = [];
+    let attention = 0;
+    let emphasis = 0;
+    let glance = 0;
+    let glanceGoal = 0;
+    let nextGlance = 0;
 
     function draw(now) {
         frame = requestAnimationFrame(draw);
@@ -485,11 +508,26 @@ async function createViewer() {
             ? Math.sin(blinkTime * Math.PI) ** 1.8 : 0;
         if (blinkTime >= 1) nextBlink = now + 2600 + Math.random() * 2800;
 
+        const seconds = now / 1000;
+        if (now >= nextGlance) {
+            glanceGoal = (Math.random() - .5) * .042;
+            nextGlance = now + 2300 + Math.random() * 3600;
+        }
+        glance += (glanceGoal - glance) * (1 - Math.exp(-dt / 480));
+        attention += ((micButton.dataset.state === 'listening' ? 1 : 0) - attention) * (1 - Math.exp(-dt / 420));
+        emphasis += (jaw - emphasis) * (1 - Math.exp(-dt / 230));
+        const breath = Math.sin(seconds * 1.32 + .16 * Math.sin(seconds * .37));
+        const pose = reducedMotion.matches ? [0, 0, 0, 0] : [
+            -.017 * attention + .038 * emphasis + .004 * breath,
+            glance * (1 - .65 * attention),
+            .009 * attention + .22 * glance,
+            breath
+        ];
         const scale = Math.min(devicePixelRatio || 1, 2);
         const width = Math.round(canvas.clientWidth * scale);
         const height = Math.round(canvas.clientHeight * scale);
         if (!width || !height) return;
-        const state = [width, height, yaw, pitch, zoom, ...weights];
+        const state = [width, height, yaw, pitch, zoom, ...weights, ...pose];
         if (state.every((value, index) => value === lastDrawn[index])) return;
         lastDrawn = state;
         if (canvas.width !== width) canvas.width = width;
@@ -497,6 +535,7 @@ async function createViewer() {
         gl.viewport(0, 0, width, height);
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
         gl.uniform4fv(weightsLocation, weights);
+        gl.uniform4fv(poseLocation, pose);
         gl.uniform4f(cameraLocation, yaw, pitch, zoom * 3.65, width / height);
         gl.drawElements(gl.TRIANGLES, model.indices.length, indexType, 0);
     }
