@@ -863,270 +863,201 @@
         <p>&copy; 2025 Calvin Green. All rights reserved.</p>
     </footer>
 
-    <!-- Digital-you voice widget -->
-    <div id="calvin-chat-btn" onclick="toggleCalvinChat()">
-        Talk to my artificial intelligence. My voice, my data.
-        <span style="display:block;font-size:10px;opacity:0.6;margin-top:4px;">(Not mobile compatible)</span>
-    </div>
+    <button id="calvin-chat-btn" type="button" aria-controls="calvin-chat-box" aria-expanded="false">
+        Talk to AI Calvin
+    </button>
 
-    <div id="calvin-chat-box">
-        <div id="calvin-chat-header">
-            <span>AI Calvin</span>
-            <button onclick="toggleCalvinChat()" id="calvin-close-btn">✕</button>
+    <section id="calvin-chat-box" aria-labelledby="calvin-chat-title" hidden>
+        <header id="calvin-chat-header">
+            <div>
+                <h2 id="calvin-chat-title">AI Calvin</h2>
+                <p>Digital avatar with Calvin’s voice</p>
+            </div>
+            <button id="calvin-close-btn" type="button" aria-label="Close chat">×</button>
+        </header>
+        <div id="calvin-avatar-stage">
+            <p>Loading 3D avatar…</p>
+            <canvas tabindex="0" aria-label="3D avatar of Calvin. Drag or use arrow keys to rotate. Scroll or use plus and minus to zoom." hidden></canvas>
+            <button type="button" title="Reset the camera" hidden>Reset view</button>
         </div>
-        <div id="calvin-voice-area">
-            <button id="calvin-mic-btn" onclick="startListening()">
-                <span id="calvin-mic-label">tap to speak</span>
-            </button>
+        <div id="calvin-chat-content">
+            <p id="calvin-reply" aria-live="polite" hidden></p>
+            <p id="calvin-status" role="status"></p>
+            <button id="calvin-replay-btn" type="button" hidden>Play reply</button>
+            <button id="calvin-mic-btn" type="button">Tap to speak</button>
+            <form id="calvin-chat-form">
+                <input id="calvin-chat-input" aria-label="Message AI Calvin" placeholder="Or type a message" autocomplete="off" maxlength="1200" required>
+                <button type="submit">Send</button>
+            </form>
         </div>
-        <div id="calvin-status"></div>
-    </div>
+    </section>
 
     <style>
-        #calvin-chat-btn {
+        #calvin-chat-btn, #calvin-chat-box {
             position: fixed;
-            bottom: 28px;
-            right: 28px;
-            background: #1d1d1f;
-            color: white;
-            border-radius: 30px;
-            padding: 12px 20px;
-            font-size: 13px;
-            font-weight: 500;
-            cursor: pointer;
-            box-shadow: 0 4px 20px rgba(0,0,0,0.25);
-            z-index: 9999;
-            transition: transform 0.2s;
-            font-family: 'Inter', system-ui, sans-serif;
-            letter-spacing: 0.2px;
-            text-align: center;
-            max-width: 220px;
-            line-height: 1.4;
+            right: 24px;
+            z-index: 9998;
+            font-family: Inter, system-ui, sans-serif;
         }
-        #calvin-chat-btn:hover { transform: scale(1.04); }
+
+        #calvin-chat-btn {
+            bottom: 24px;
+            z-index: 9999;
+            border: 0;
+            border-radius: 99px;
+            padding: 13px 20px;
+            background: #222629;
+            color: #fff;
+            font-size: .88rem;
+            font-weight: 650;
+            box-shadow: 0 4px 18px #10151b38;
+            cursor: pointer;
+        }
 
         #calvin-chat-box {
-            display: none;
-            position: fixed;
-            bottom: 110px;
-            right: 28px;
-            width: 280px;
+            bottom: 82px;
+            width: min(380px, calc(100vw - 32px));
+            max-height: calc(100vh - 98px);
+            max-height: calc(100dvh - 98px);
+            margin: 0;
+            padding: 0;
+            overflow: auto;
             background: #fff;
-            border-radius: 16px;
-            box-shadow: 0 8px 40px rgba(0,0,0,0.18);
-            z-index: 9998;
-            flex-direction: column;
-            align-items: center;
-            overflow: hidden;
-            font-family: 'Inter', system-ui, sans-serif;
+            color: #212a31;
+            border: 1px solid #36435333;
+            border-radius: 18px;
+            box-shadow: 0 12px 40px #10151b38;
+            text-align: left;
         }
-        #calvin-chat-box.open { display: flex; }
+
+        #calvin-chat-box [hidden] { display: none; }
 
         #calvin-chat-header {
-            background: #1d1d1f;
-            color: white;
-            padding: 14px 16px;
+            position: static;
             display: flex;
+            align-items: center;
             justify-content: space-between;
-            align-items: center;
-            font-size: 14px;
-            font-weight: 600;
-            width: 100%;
-            box-sizing: border-box;
+            width: auto;
+            background: #22282d;
+            color: #fff;
+            padding: 13px 16px;
+            box-shadow: none;
         }
+
+        #calvin-chat-header h2, #calvin-chat-header p {
+            margin: 0;
+            color: inherit;
+            letter-spacing: normal;
+        }
+
+        #calvin-chat-header h2 { font-size: 16px; }
+        #calvin-chat-header p { margin-top: 2px; font-size: 12px; color: #ced6dc; }
+
         #calvin-close-btn {
-            background: none;
-            border: none;
-            color: white;
+            min-width: 36px;
+            min-height: 36px;
+            border: 0;
+            border-radius: 8px;
+            background: transparent;
+            color: #fff;
             cursor: pointer;
-            font-size: 16px;
-            padding: 0;
-            line-height: 1;
+            font-size: 26px;
         }
 
-        #calvin-voice-area {
-            padding: 32px 20px 24px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 16px;
+        #calvin-close-btn:hover { background: #ffffff16; }
+
+        #calvin-avatar-stage {
+            position: relative;
+            height: clamp(180px, 35dvh, 280px);
+            min-height: 180px;
+            display: grid;
+            place-items: center;
+            overflow: hidden;
+            color: #edf0f3;
+            background: radial-gradient(ellipse at 50% 38%, #52626a, #283439 69%, #212a2e);
         }
 
-        #calvin-mic-btn {
-            width: 80px;
-            height: 80px;
-            border-radius: 50%;
-            background: #1d1d1f;
-            border: none;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            transition: background 0.2s, transform 0.15s;
-            box-shadow: 0 4px 16px rgba(0,0,0,0.15);
-        }
-        #calvin-mic-btn:hover { transform: scale(1.05); }
-        #calvin-mic-btn.listening {
-            background: #ff3b30;
-            animation: pulse 1.2s infinite;
-        }
-        #calvin-mic-btn.speaking {
-            background: #34c759;
-        }
-        @keyframes pulse {
-            0%, 100% { box-shadow: 0 0 0 0 rgba(255,59,48,0.4); }
-            50% { box-shadow: 0 0 0 12px rgba(255,59,48,0); }
+        #calvin-avatar-stage canvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            cursor: grab;
+            touch-action: none;
+            mask-image: linear-gradient(#000 85%, transparent 100%);
         }
 
-        #calvin-mic-label {
-            color: white;
+        #calvin-avatar-stage canvas:active { cursor: grabbing; }
+        #calvin-avatar-stage canvas:focus-visible { outline: 2px solid #fff; outline-offset: -3px; }
+        #calvin-avatar-stage p { margin: 16px; font-size: 13px; text-align: center; }
+
+        #calvin-avatar-stage button {
+            position: absolute;
+            right: 10px;
+            bottom: 10px;
+            border: 1px solid #aebfc087;
+            border-radius: 7px;
+            padding: 6px 9px;
+            color: #fff;
+            background: #1e292dd9;
             font-size: 11px;
-            font-weight: 500;
-            text-align: center;
-            letter-spacing: 0.3px;
+            cursor: pointer;
         }
 
-        #calvin-status {
-            font-size: 12px;
-            color: #888;
-            text-align: center;
-            padding: 0 16px 20px;
-            min-height: 20px;
+        #calvin-chat-content { padding: 13px; }
+
+        #calvin-reply {
+            max-height: 96px;
+            overflow: auto;
+            margin: 0 0 10px;
+            padding: 9px 11px;
+            background: #f1f4f5;
+            color: #212a31;
+            border-radius: 9px;
+            font-size: 13px;
+            line-height: 1.45;
+            white-space: pre-wrap;
+        }
+
+        #calvin-status { color: #505d63; margin: 0 0 9px; font-size: 12px; }
+        #calvin-status:empty { margin: 0; }
+
+        #calvin-chat-content button {
+            border: 0;
+            padding: 9px 13px;
+            border-radius: 8px;
+            background: #29373c;
+            color: #fff;
+            font: 600 13px/1.3 Inter, system-ui, sans-serif;
+            cursor: pointer;
+        }
+
+        #calvin-mic-btn { width: 100%; margin-bottom: 8px; }
+        #calvin-mic-btn[data-state="listening"] { background: #9a3744; }
+        #calvin-mic-btn[data-state="speaking"] { background: #2d6655; }
+        #calvin-replay-btn { margin-bottom: 8px; }
+        #calvin-chat-content button:disabled { opacity: .72; cursor: default; }
+        #calvin-chat-form { display: flex; gap: 7px; margin: 0; }
+
+        #calvin-chat-input {
+            flex: 1;
+            min-width: 0;
+            border: 1px solid #bec8cd;
+            border-radius: 8px;
+            padding: 8px 9px;
+            background: #fff;
+            color: #212a31;
+            font: 16px/1.2 Inter, system-ui, sans-serif;
+        }
+
+        @media (max-width: 480px) {
+            #calvin-chat-btn, #calvin-chat-box { right: 16px; }
+            #calvin-chat-btn { bottom: 16px; }
+            #calvin-chat-box { bottom: 64px; max-height: calc(100dvh - 80px); }
         }
     </style>
 
-    <script>
-        const WORKER_URL = "https://orange-darkness-1e4b.calvingreenn4.workers.dev";
-        let chatHistory = [];
-        let recognition = null;
-        let isListening = false;
-        let audioUnlocked = false;
-
-        // Unlock audio context on first user interaction so autoplay works
-        function unlockAudio() {
-            if (audioUnlocked) return;
-            const ctx = new (window.AudioContext || window.webkitAudioContext)();
-            ctx.resume().then(() => { audioUnlocked = true; });
-            const silent = ctx.createBuffer(1, 1, 22050);
-            const src = ctx.createBufferSource();
-            src.buffer = silent;
-            src.connect(ctx.destination);
-            src.start();
-        }
-
-        function toggleCalvinChat() {
-            unlockAudio();
-            const box = document.getElementById('calvin-chat-box');
-            box.classList.toggle('open');
-            if (box.classList.contains('open') && chatHistory.length === 0) {
-                setStatus('tap the button and speak');
-            }
-        }
-
-        function setStatus(text) {
-            document.getElementById('calvin-status').textContent = text;
-        }
-
-        function setMicState(state) {
-            const btn = document.getElementById('calvin-mic-btn');
-            const label = document.getElementById('calvin-mic-label');
-            btn.className = '';
-            if (state === 'listening') {
-                btn.classList.add('listening');
-                label.textContent = 'listening...';
-            } else if (state === 'speaking') {
-                btn.classList.add('speaking');
-                label.textContent = 'speaking...';
-            } else {
-                label.textContent = 'tap to speak';
-            }
-        }
-
-        async function sendMessage(text) {
-            if (!text.trim()) return;
-            chatHistory.push({ role: 'user', content: text });
-            setStatus('thinking...');
-
-            try {
-                const res = await fetch(`${WORKER_URL}/chat`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ message: text, history: chatHistory.slice(0, -1) })
-                });
-                const data = await res.json();
-                const reply = data.reply;
-                chatHistory.push({ role: 'assistant', content: reply });
-                setStatus('');
-                await speakReply(reply);
-            } catch (e) {
-                setStatus('something went wrong, try again');
-                setMicState('idle');
-            }
-        }
-
-        async function speakReply(text) {
-            setMicState('speaking');
-            try {
-                const res = await fetch(`${WORKER_URL}/speak`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ text })
-                });
-                const blob = await res.blob();
-                const url = URL.createObjectURL(blob);
-                const audio = new Audio(url);
-                await new Promise(resolve => {
-                    audio.onended = resolve;
-                    audio.onerror = resolve;
-                    audio.play();
-                });
-                URL.revokeObjectURL(url);
-            } catch (e) {
-                // voice failed silently
-            }
-            setMicState('idle');
-        }
-
-        function startListening() {
-            unlockAudio();
-            if (!('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)) {
-                setStatus('use Chrome or Safari for voice');
-                return;
-            }
-            if (isListening) {
-                recognition && recognition.stop();
-                return;
-            }
-            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-            recognition = new SpeechRecognition();
-            recognition.lang = 'en-US';
-            recognition.interimResults = false;
-            recognition.maxAlternatives = 1;
-
-            recognition.onstart = () => {
-                isListening = true;
-                setMicState('listening');
-                setStatus('');
-            };
-            recognition.onresult = (e) => {
-                const text = e.results[0][0].transcript;
-                setMicState('idle');
-                sendMessage(text);
-            };
-            recognition.onend = () => {
-                isListening = false;
-                if (document.getElementById('calvin-mic-btn').classList.contains('listening')) {
-                    setMicState('idle');
-                }
-            };
-            recognition.onerror = () => {
-                isListening = false;
-                setMicState('idle');
-                setStatus('mic error — allow microphone access');
-            };
-            recognition.start();
-        }
-    </script>
+    <script type="module" src="./calvin-avatar.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             const dropdown = document.querySelector('.dropdown');
