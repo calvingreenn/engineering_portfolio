@@ -371,6 +371,7 @@ layout(location=5) in vec3 blink;
 uniform vec4 weights;
 uniform vec4 camera;
 uniform vec4 pose;
+uniform float browLift;
 out vec3 vertexColor;
 void main() {
     vec3 p = position + jaw * weights.x + rounded * weights.y + wide * weights.z + blink * weights.w;
@@ -382,6 +383,9 @@ void main() {
     float lidFalloff = 1.0-smoothstep(.004,.012,abs(eyeHeight));
     p.y -= weights.w * eyelid * lidFalloff * clamp(eyeHeight,-.003,.005);
 
+    vec2 browOffset = (d - vec2(0.0,.015)) / vec2(.021,.008);
+    float brow = exp(-dot(browOffset,browOffset)) * smoothstep(-.025,-.008,position.z);
+    p.y += .0022 * brow * browLift * (position.x < -.004 ? 1.0 : .72);
     float neck = smoothstep(-.174,-.083,position.y);
     float breath = pose.w * (1.0-smoothstep(-.14,-.045,position.y));
     p.y += breath * .0013;
@@ -430,6 +434,7 @@ async function createViewer() {
     gl.linkProgram(program);
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
     gl.useProgram(program);
+    const browLocation = gl.getUniformLocation(program, 'browLift');
     const poseLocation = gl.getUniformLocation(program, 'pose');
     const weightsLocation = gl.getUniformLocation(program, 'weights');
     const cameraLocation = gl.getUniformLocation(program, 'camera');
@@ -469,6 +474,14 @@ async function createViewer() {
     let glance = 0;
     let glanceGoal = 0;
     let nextGlance = 0;
+
+    let lastMode = '';
+    let thinking = 0;
+    let thoughtSide = 1;
+    let accentStart = -Infinity;
+    let accentStrength = 0;
+    let accentSide = 1;
+    let nextAccent = 0;
 
     function draw(now) {
         frame = requestAnimationFrame(draw);
@@ -515,19 +528,37 @@ async function createViewer() {
         }
         glance += (glanceGoal - glance) * (1 - Math.exp(-dt / 480));
         attention += ((micButton.dataset.state === 'listening' ? 1 : 0) - attention) * (1 - Math.exp(-dt / 420));
+        const mode = micButton.dataset.state;
+        if (mode !== lastMode) {
+            if (mode === 'thinking') thoughtSide = Math.random() < .5 ? -1 : 1;
+            if (mode === 'speaking') nextAccent = now;
+            lastMode = mode;
+        }
+        thinking += ((mode === 'thinking' ? 1 : 0) - thinking) * (1 - Math.exp(-dt / 380));
+        // Let an accented syllable trigger one complete nod, then hold still.
+        if (mode === 'speaking' && now >= nextAccent && jaw > .10 && jaw > emphasis + .045) {
+            accentStart = now;
+            accentStrength = .56 + .44 * Math.min(1, jaw * 1.8);
+            accentSide = Math.random() < .5 ? -1 : 1;
+            nextAccent = now + 900 + Math.random() * 950;
+        }
+        const phase = clamp((now - accentStart) / 720, 0, 1);
+        const nod = accentStrength * Math.sin(Math.PI * phase) ** 2;
+        const rebound = nod * Math.cos(Math.PI * phase);
         emphasis += (jaw - emphasis) * (1 - Math.exp(-dt / 230));
         const breath = Math.sin(seconds * 1.32 + .16 * Math.sin(seconds * .37));
         const pose = reducedMotion.matches ? [0, 0, 0, 0] : [
-            -.017 * attention + .038 * emphasis + .004 * breath,
-            glance * (1 - .65 * attention),
-            .009 * attention + .22 * glance,
+            -.017 * attention - .045 * thinking + .04 * emphasis + .085 * nod + .03 * rebound + .004 * breath,
+            glance * (1 - .65 * attention) + .11 * thoughtSide * thinking + .044 * accentSide * nod,
+            .009 * attention + .22 * glance - .045 * thoughtSide * thinking + .026 * accentSide * nod,
             breath
         ];
+        const browLift = reducedMotion.matches ? 0 : .68 * thinking + .78 * nod;
         const scale = Math.min(devicePixelRatio || 1, 2);
         const width = Math.round(canvas.clientWidth * scale);
         const height = Math.round(canvas.clientHeight * scale);
         if (!width || !height) return;
-        const state = [width, height, yaw, pitch, zoom, ...weights, ...pose];
+        const state = [width, height, yaw, pitch, zoom, ...weights, ...pose, browLift];
         if (state.every((value, index) => value === lastDrawn[index])) return;
         lastDrawn = state;
         if (canvas.width !== width) canvas.width = width;
@@ -535,6 +566,7 @@ async function createViewer() {
         gl.viewport(0, 0, width, height);
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
         gl.uniform4fv(weightsLocation, weights);
+        gl.uniform1f(browLocation, browLift);
         gl.uniform4fv(poseLocation, pose);
         gl.uniform4f(cameraLocation, yaw, pitch, zoom * 3.65, width / height);
         gl.drawElements(gl.TRIANGLES, model.indices.length, indexType, 0);
