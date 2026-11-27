@@ -864,10 +864,10 @@
     </footer>
 
     <button id="calvin-chat-btn" type="button" aria-controls="calvin-chat-box" aria-expanded="false">
-        Talk to AI Calvin
+        Talk to my artificial intelligence. My voice, my data.
     </button>
 
-    <section id="calvin-chat-box" aria-labelledby="calvin-chat-title" hidden>
+    <dialog id="calvin-chat-box" aria-labelledby="calvin-chat-title" hidden>
         <header id="calvin-chat-header">
             <div>
                 <h2 id="calvin-chat-title">AI Calvin</h2>
@@ -885,12 +885,12 @@
             <p id="calvin-status" role="status"></p>
             <button id="calvin-replay-btn" type="button" hidden>Play reply</button>
             <button id="calvin-mic-btn" type="button">Tap to speak</button>
-            <form id="calvin-chat-form">
+            <details id="calvin-type"><summary>Type a message</summary><form id="calvin-chat-form">
                 <input id="calvin-chat-input" aria-label="Message AI Calvin" placeholder="Or type a message" autocomplete="off" maxlength="1200" required>
                 <button type="submit">Send</button>
-            </form>
+            </form></details>
         </div>
-    </section>
+    </dialog>
 
     <style>
         #calvin-chat-btn, #calvin-chat-box {
@@ -1057,7 +1057,22 @@
         }
     </style>
 
-    <script type="module" src="./calvin-avatar.js"></script>
+    <style>
+        #calvin-chat-btn { right:28px; bottom:28px; border-radius:30px; padding:12px 20px; background:#1d1d1f; font-size:13px; font-weight:500; line-height:1.4; letter-spacing:.2px; max-width:220px; box-shadow:0 4px 20px #0004; }
+        #calvin-chat-btn:hover { transform:scale(1.04); }
+        #calvin-chat-box { inset:0; margin:auto; width:min(700px,94vw); max-width:94vw; max-height:94dvh; border:0; border-radius:20px; padding:0; }
+        #calvin-chat-box::backdrop { background:#10151bd1; backdrop-filter:blur(5px); }
+        #calvin-chat-header { background:#20292e; }
+        #calvin-avatar-stage { height:min(52dvh,470px); min-height:130px; }
+        #calvin-chat-content { padding:14px clamp(14px,4vw,32px); text-align:center; }
+        #calvin-mic-btn { width:min(280px,100%); padding:14px; margin:0; border-radius:30px; font-size:16px; }
+        #calvin-type { margin:7px auto 0; max-width:440px; }
+        #calvin-type summary { cursor:pointer; font-size:12px; color:#45545c; }
+        #calvin-chat-form { margin-top:7px; }
+        #calvin-reply { text-align:left; max-height:62px; }
+        #calvin-chat-box[hidden] { display:none; }
+    </style>
+    <script type="module" src="./calvin-avatar.js?v=2"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             const dropdown = document.querySelector('.dropdown');

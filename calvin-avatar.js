@@ -65,8 +65,10 @@ function prepareAudio() {
 async function openChat() {
     prepareAudio();
     widget.hidden = false;
+    widget.showModal();
+    document.getElementById('calvin-type').open = !Recognition;
     launchButton.setAttribute('aria-expanded', 'true');
-    closeButton.focus();
+    (Recognition ? micButton : input).focus();
     if (!loadViewer) {
         loadViewer = createViewer().then(result => {
             viewer = result;
@@ -82,6 +84,7 @@ async function openChat() {
 }
 
 function closeChat() {
+    widget.close();
     widget.hidden = true;
     launchButton.setAttribute('aria-expanded', 'false');
     request?.abort();
@@ -257,8 +260,14 @@ function listen() {
 
 launchButton.addEventListener('click', () => widget.hidden ? openChat() : closeChat());
 closeButton.addEventListener('click', closeChat);
+widget.addEventListener('cancel', event => { event.preventDefault(); closeChat(); });
+widget.addEventListener('click', event => {
+    if (event.target !== widget) return;
+    const box = widget.getBoundingClientRect();
+    if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) closeChat();
+});
 widget.addEventListener('keydown', event => {
-    if (event.key === 'Escape') closeChat();
+    if (event.key === 'Escape') { event.preventDefault(); closeChat(); }
 });
 micButton.addEventListener('click', listen);
 form.addEventListener('submit', event => {
@@ -349,10 +358,12 @@ out vec3 vertexColor;
 void main() {
     vec3 p = position + jaw * weights.x + rounded * weights.y + wide * weights.z + blink * weights.w;
     p.y += .011;
+    p.z += .069;
     float cy = cos(camera.x), sy = sin(camera.x);
     float cp = cos(camera.y), sp = sin(camera.y);
     p = vec3(cy*p.x + sy*p.z, p.y, cy*p.z - sy*p.x);
     p = vec3(p.x, cp*p.y - sp*p.z, cp*p.z + sp*p.y);
+    p.z -= .069;
     gl_Position = vec4(p.x * camera.z / camera.w, p.y * camera.z, -2.0*p.z, 1.0 - 1.8*p.z);
     vertexColor = color.rgb;
 }`;
@@ -369,7 +380,7 @@ void main() {
 }`;
 
 async function createViewer() {
-    const response = await fetch(new URL('./calvin-avatar.glb', import.meta.url));
+    const response = await fetch(new URL('./calvin-avatar.glb?v=2', import.meta.url));
     if (!response.ok) throw new Error('Avatar model could not load');
     const model = readAvatar(await response.arrayBuffer());
     const gl = canvas.getContext('webgl2', { alpha: true, antialias: true });
@@ -471,7 +482,7 @@ async function createViewer() {
     }
 
     function rotate(dx, dy) {
-        yaw = clamp(yaw + dx, -.53, .53);
+        yaw = (yaw + dx) % (Math.PI * 2);
         pitch = clamp(pitch + dy, -.14, .14);
     }
     const pointerDistance = () => {
