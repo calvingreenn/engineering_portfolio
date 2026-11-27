@@ -396,7 +396,7 @@ void main() {
 }`;
 
 async function createViewer() {
-    const response = await fetch(new URL('./calvin-avatar.glb?v=3', import.meta.url));
+    const response = await fetch(new URL('./calvin-avatar.glb?v=5', import.meta.url));
     if (!response.ok) throw new Error('Avatar model could not load');
     const model = readAvatar(await response.arrayBuffer());
     const gl = canvas.getContext('webgl2', { alpha: true, antialias: true });
