@@ -484,6 +484,7 @@
             <h3>Projects</h3>
             <p>A showcase of my engineering projects and development work.</p>
             <a href="#" class="document-button" id="website-project-btn">Read: How I Built This Website</a>
+            <a href="#avatarProjectModal" class="document-button" id="avatar-project-btn">Read: How I Built AI Calvin</a>
             <a href="#" class="document-button" id="basketball-project-btn">Read: Basketball Shot Tracker</a>
             <a href="#" class="document-button" id="econ-dashboard-btn">Read: Economic Health Dashboard</a>
         </section>
@@ -714,6 +715,20 @@
             <h3>Conclusion</h3>
             <p>Building this personal website provided valuable experience in full-stack web development, from initial design concepts through implementation and optimization. The project demonstrates proficiency in modern web technologies while creating a platform for sharing my engineering work and thoughts on technology's future.</p>
             <p>The website successfully balances aesthetic appeal with functional requirements, creating an engaging user experience that effectively communicates my professional identity and technical capabilities.</p>
+        </div>
+    </div>
+
+    <div id="avatarProjectModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="avatar-project-title">
+        <div class="modal-content">
+            <button type="button" class="close" aria-label="Close AI Calvin project" style="background:none;border:0">&times;</button>
+            <h2 id="avatar-project-title">How I Built AI Calvin</h2>
+            <h3>Project Overview</h3>
+            <p>I wanted someone reading my portfolio to be able to ask me a follow-up question. I already had a synthetic version of my voice. The next step was giving it a face and something specific to talk about, like why I used a vacuum cleaner as the example in my essay on AI.</p>
+            <h3>From a Scan to a Talking Face</h3>
+            <p>I started with a 3D scan of my head and shoulders. The PLY file stored color at each vertex, including the color of my eyes, hair, and shirt. I tested a white version and a version with modeled teeth. The teeth drew attention every time the mouth opened, so I went back to the color scan. In Blender, I reduced the mesh for the web, split it along the crease where my lips meet, and built three movements for speech. The shapes work together by opening the jaw, rounding the lips, and stretching them wider.</p>
+            <p>The browser blends those movements as the voice plays. Volume helps set how far the jaw opens, and the balance of low and high frequencies changes the lip shape. A louder syllable can trigger a small nod. Between replies, the head settles, blinks, or tilts slightly while a response is being prepared.</p>
+            <h3>Giving It Something to Say</h3>
+            <p>Visitors can speak or type. A Cloudflare Worker sends the question, recent conversation, and writing from my portfolio to Claude. The answer appears as text, then ElevenLabs reads it in my voice. I tested it by asking about specific details in my essays. That let me check whether the answer reflected something I had actually written.</p>
         </div>
     </div>
 
@@ -1199,6 +1214,22 @@
                     document.body.style.overflow = 'hidden';
                 });
             }
+
+            const avatarProjectBtn = document.getElementById('avatar-project-btn');
+            const avatarProjectModal = document.getElementById('avatarProjectModal');
+            avatarProjectBtn.addEventListener('click', event => {
+                event.preventDefault();
+                avatarProjectModal.style.display = 'block';
+                document.body.style.overflow = 'hidden';
+                avatarProjectModal.querySelector('.close').focus();
+            });
+            avatarProjectModal.addEventListener('keydown', event => {
+                if (event.key === 'Escape') avatarProjectModal.querySelector('.close').click();
+                if (event.key === 'Tab') event.preventDefault();
+            });
+            avatarProjectModal.addEventListener('click', event => {
+                if (event.target === avatarProjectModal || event.target.closest('.close')) avatarProjectBtn.focus();
+            });
 
             // Basketball project modal functionality
             if (basketballProjectBtn && basketballProjectModal) {
