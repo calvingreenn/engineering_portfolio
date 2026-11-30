@@ -487,6 +487,7 @@
             <a href="#avatarProjectModal" class="document-button" id="avatar-project-btn">Read: How I Built AI Calvin</a>
             <a href="#" class="document-button" id="basketball-project-btn">Read: Basketball Shot Tracker</a>
             <a href="#" class="document-button" id="econ-dashboard-btn">Read: Economic Health Dashboard</a>
+            <a href="#heatSinkModal" class="document-button" id="heat-sink-btn" aria-haspopup="dialog">Read: Liquid Nitrogen CPU Heat Sink</a>
         </section>
         <section id="about" class="content-section">
             <h3>About Me</h3>
@@ -810,6 +811,18 @@
 
             <h3>Conclusion</h3>
             <p>This project combined a practical interest — tracking pickup games without needing to remember the score — with a chance to practice GUI development and applied data analysis in Python. The end result is a lightweight, self-contained desktop tool that grows more useful with every game played, since the analysis view draws on the entire game history.</p>
+        </div>
+    </div>
+
+    <div id="heatSinkModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="heat-sink-title">
+        <div class="modal-content">
+            <button type="button" class="close" aria-label="Close heat sink project" style="background:transparent;border:0">&times;</button>
+            <h2 id="heat-sink-title">Liquid Nitrogen CPU Heat Sink</h2>
+            <p>I designed a 45 × 45 mm copper cold plate for CPU overclocking. The base sits against the processor, and a separate cover directs liquid nitrogen across the copper and toward the outlet.</p>
+            <h3>Fins or pins?</h3>
+            <p>I explored two ways to shape the copper inside the plate. Straight fins form parallel channels from inlet to outlet. A field of pins lets the flow spread around each pin. Both put more copper in contact with the coolant, but tighter spacing also makes it harder for fluid to pass through.</p>
+            <h3>What I would test</h3>
+            <p>I'd compare the two designs at the same heat load and coolant flow rate, measuring the base temperature and the pressure drop across each plate. Those measurements would tell me how much cooling I gain for the extra resistance to flow.</p>
         </div>
     </div>
 
@@ -1240,6 +1253,23 @@
             }
 
             // Economic Dashboard modal functionality
+            const heatSinkButton = document.getElementById('heat-sink-btn');
+            const heatSinkModal = document.getElementById('heatSinkModal');
+            const heatSinkClose = heatSinkModal.querySelector('.close');
+            heatSinkButton.addEventListener('click', event => {
+                event.preventDefault();
+                heatSinkModal.style.display = 'block';
+                document.body.style.overflow = 'hidden';
+                heatSinkClose.focus();
+            });
+            heatSinkModal.addEventListener('keydown', event => {
+                if (event.key === 'Escape') heatSinkClose.click();
+                if (event.key === 'Tab') event.preventDefault();
+            });
+            heatSinkModal.addEventListener('click', event => {
+                if (event.target === heatSinkClose || event.target === heatSinkModal) heatSinkButton.focus();
+            });
+
             if (econDashboardBtn && econDashboardModal) {
                 econDashboardBtn.addEventListener('click', function(event) {
                     event.preventDefault();
