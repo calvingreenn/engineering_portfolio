@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Economic Health Dashboard · Calvin Green</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f6f3;color:#202720;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}main{max-width:1180px;margin:auto;padding:32px clamp(16px,4vw,54px) 64px}a{color:#275548;text-underline-offset:3px}header{padding:24px 0;border-bottom:2px solid #203a30}h1{font:normal clamp(36px,5vw,68px)/1.04 Georgia,serif;letter-spacing:-.045em;margin:16px 0}h2{font:normal 30px Georgia,serif;margin:32px 0 14px}#status,.date,small,footer{color:#535e58}.filters{display:flex;flex-wrap:wrap;gap:18px;padding:20px 0 0}.filters label{display:grid;gap:3px;font-size:13px;font-weight:600}select{padding:8px 28px 8px 10px;border:1px solid #bac5bd;background:white;border-radius:5px;color:#213b30;font:inherit}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px}.card,.tablewrap{background:#fff;border:1px solid #d4dcd5;border-radius:8px;padding:15px}.card h3{font-size:16px;margin:4px 0 12px}.value{font-size:25px;font-weight:650;letter-spacing:-.035em}.date,.card a,.card p{font-size:13px}.card p{margin:5px 0}.card svg{width:100%;display:block;margin-top:8px}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px;text-align:left;border-bottom:1px solid #e4e8e4}td small{display:block;white-space:nowrap}footer{margin-top:32px;font-size:13px}footer p{max-width:80ch}.warn{color:#88451a}
+</style>
+</head>
+<body><main>
+<a href="./#projects">← Calvin Green Engineering</a>
+<header><h1>Economic Health Dashboard</h1><p>Employment, prices and output across the United States and the West Coast.</p><div id="status" role="status">Loading FRED observations…</div></header>
+<section id="dashboard" hidden>
+<h2>Regional comparison</h2><div class="tablewrap"><table id="comparison"></table></div>
+<div class="filters">
+<label>Region<select id="region"><option>United States</option><option>Oregon</option><option>Washington</option><option>California</option><option>All regions</option></select></label>
+<label>Indicators<select id="group"><option>All indicators</option><option>Leading</option><option>Coincident</option><option>Lagging</option></select></label>
+<label>Chart history<select id="range"><option>24 months</option><option>Full history</option></select></label>
+</div><div id="cards"></div>
+<footer><p>Dates on cards are observation periods. A daily refresh checks for releases and revisions. Each chart uses the series’ own scale. Percentage changes in prices compare the same month one year earlier. The 2% longer-run inflation reference applies to headline PCE.</p>
+<p>Additional leading indicators on FRED: <a href="https://fred.stlouisfed.org/series/UMCSENT">Michigan consumer sentiment</a> · <a href="https://fred.stlouisfed.org/series/SP500">S&amp;P 500</a>.</p></footer>
+</section></main>
+<script>
+const el = id => document.getElementById(id);
+const regions = ['United States','Oregon','Washington','California'];
+const format = new Intl.NumberFormat('en-US',{maximumFractionDigits:2});
+let snapshot;
+function node(tag,text,style) {
+  const n=document.createElement(tag);
+  if(text!==undefined)n.textContent=text;
+  if(style)n.className=style;
+  return n;
+}
+function chart(series) {
+  let points=series.points;
+  if(el('range').value==='24 months'){
+    const start=new Date(points.at(-1)[0]);
+    start.setUTCMonth(start.getUTCMonth()-24);
+    const cutoff=start.toISOString().slice(0,10);
+    points=points.filter(p=>p[0]>=cutoff);
+  }
+  const values=points.map(p=>p[1]);
+  const ref=series.id==='PCEPI'?2:series.id==='T10Y3M'?0:null;
+  const bounds=ref===null?values:[...values,ref];
+  const bottom=Math.min(...bounds),top=Math.max(...bounds);
+  const first=Date.parse(points[0][0]),last=Date.parse(points.at(-1)[0]);
+  const x=d=>44+252*(Date.parse(d)-first)/(last-first||1);
+  const y=v=>top===bottom?49:80-65*(v-bottom)/(top-bottom);
+  const ns='http://www.w3.org/2000/svg';
+  function svgNode(tag,attrs,text){
+    const n=document.createElementNS(ns,tag);
+    Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));
+    if(text!==undefined)n.textContent=text;
+    return n;
+  }
+  const svg=svgNode('svg',{viewBox:'0 0 300 101',role:'img','aria-label':series.name+' from '+points[0][0]+' to '+points.at(-1)[0]});
+  for(const n of new Set([bottom,top])){
+    svg.append(svgNode('line',{x1:44,x2:296,y1:y(n),y2:y(n),stroke:'#dde4de'}),svgNode('text',{x:41,y:y(n)+3,'text-anchor':'end','font-size':9,fill:'#526158'},new Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:1}).format(n)));
+  }
+  if(ref!==null)svg.append(svgNode('line',{x1:44,x2:296,y1:y(ref),y2:y(ref),stroke:'#ae722e','stroke-dasharray':'4 3'}));
+  svg.append(svgNode('polyline',{points:points.map(([d,v])=>x(d).toFixed(1)+','+y(v).toFixed(1)).join(' '),fill:'none',stroke:'#24644d','stroke-width':1.5}));
+  svg.append(svgNode('text',{x:44,y:98,'font-size':9,fill:'#526158'},points[0][0]),svgNode('text',{x:296,y:98,'font-size':9,'text-anchor':'end',fill:'#526158'},points.at(-1)[0]));
+  return svg;
+}
+function card(s){
+  const box=node('article',undefined,'card');
+  const [date,v]=s.points.at(-1),previous=s.points.at(-2);
+  box.append(node('small',s.region),node('h3',s.name),node('span',format.format(v),'value'),node('small',' '+s.unit),node('div','Observation · '+date,'date'),chart(s));
+  const difference=v-previous[1];
+  box.append(node('p',(difference>0?'+':'')+format.format(difference)+(s.unit.startsWith('%')?' percentage points':' '+s.unit)+' since '+previous[0]));
+  if(s.id==='PCEPI'||s.id==='T10Y3M')box.append(node('p',s.id==='PCEPI'?'Dashed line · 2% inflation target':'Dashed line · zero spread'));
+  if(snapshot.failed.includes(s.id))box.append(node('p','Showing last successful update · '+s.checked.slice(0,10),'warn'));
+  const a=node('a','FRED · '+s.id);a.href='https://fred.stlouisfed.org/series/'+s.id;box.append(a);return box;
+}
+function render(){
+  const cards=el('cards');cards.replaceChildren();
+  for(const g of ['Leading','Coincident','Lagging']){
+    if(el('group').value!=='All indicators'&&el('group').value!==g)continue;
+    const list=snapshot.series.filter(s=>s.group===g&&(el('region').value==='All regions'||s.region===el('region').value));
+    cards.append(node('h2',g+' indicators'));const grid=node('div',undefined,'grid');list.forEach(s=>grid.append(card(s)));cards.append(grid);
+  }
+}
+function comparison(){
+  const rows=[['Unemployment rate (%)','UNRATE','ORUR','WAUR','CAUR'],['Private hourly earnings ($)','CES0500000003','SMU41000000500000003','SMU53000000500000003','SMU06000000500000003'],['Coincident activity index (2007 = 100)',null,'ORPHCI','WAPHCI','CAPHCI']];
+  const table=el('comparison'),head=node('tr');['Indicator',...regions].forEach(x=>head.append(node('th',x)));table.append(head);
+  for(const [title,...ids] of rows){
+    const tr=node('tr');tr.append(node('th',title));
+    for(const id of ids){const s=snapshot.series.find(s=>s.id===id),td=node('td','—');if(s){const [d,v]=s.points.at(-1);td.textContent=format.format(v);td.append(node('small',d));}tr.append(td);}table.append(tr);
+  }
+}
+async function load(){
+  const urls=['https://raw.githubusercontent.com/calvingreenn/engineering_portfolio/main/economic-data.json','./economic-data.json'];
+  for(const url of urls){
+    try{
+      const res=await fetch(url,{cache:'no-cache',signal:AbortSignal.timeout(12000)});if(!res.ok)continue;
+      const data=await res.json();if(!data.series?.length)continue;
+      snapshot=data;break;
+    }catch{}
+  }
+  if(!snapshot){el('status').textContent='Economic data could not load. Reload the page to try again.';return;}
+  const checked=new Date(snapshot.checked);
+  el('status').textContent=snapshot.series.length+' series · Last checked '+checked.toLocaleString('en-US',{dateStyle:'medium',timeStyle:'short'})+(Date.now()-checked>3*86400000?' · Refresh overdue':'')+(snapshot.failed.length?' · Refresh incomplete for '+snapshot.failed.join(', '):'');
+  comparison();render();el('dashboard').hidden=false;
+}
+document.querySelectorAll('select').forEach(s=>s.addEventListener('change',render));load();
+</script></body></html>

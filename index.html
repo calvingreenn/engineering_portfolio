@@ -818,20 +818,19 @@
             <span class="close">&times;</span>
             <h2>Economic Health Dashboard</h2>
             <h3>Project Overview</h3>
-            <p>A Python tool I built that pulls live U.S. economic data from the Federal Reserve's FRED API and renders it as a clean, self-contained visual dashboard. It tracks 50+ indicators grouped the way economists actually think about them — leading, coincident, and lagging — and compares the national picture against Oregon, Washington, and California side by side. Each indicator gets a 24-month trend chart and a full-history chart, and where a widely-cited reference point exists (like the Fed's 2% inflation target) the dashboard shows how far current data sits from it.</p>
+            <p>A Python tool I built that checks FRED daily for economic releases and revisions and displays the observations in an interactive dashboard. It tracks 50+ indicators grouped the way economists actually think about them — leading, coincident, and lagging — and compares the national picture against Oregon, Washington, and California side by side. Each indicator gets a 24-month trend chart and a full-history chart, and where a widely-cited reference point exists (like the Fed's 2% inflation target) the dashboard shows how far current data sits from it.</p>
             <p>The interesting engineering wasn't the charts — it was the judgment calls: choosing which indicators matter, deciding that California couldn't substitute for Oregon despite being a larger economy, and being honest about which indicators have a defensible "ideal" and which don't rather than inventing targets.</p>
 
             <h3>Technical Stack</h3>
             <ul>
-                <li>Python standard library only — no external dependencies</li>
-                <li>FRED API for macroeconomic time-series data</li>
-                <li>Hand-generated inline SVG for all charts (works offline, no chart library)</li>
-                <li>Self-contained HTML output — one file, opens in any browser</li>
+                <li>Python and FRED CSV downloads for economic time series</li>
+                <li>GitHub Actions for scheduled updates</li>
+                <li>JavaScript and SVG for regional comparisons and historical charts</li>
             </ul>
 
-            <h3>Sample Output</h3>
-            <p>The version below is a static sample. The live tool pulls current data using a private FRED API key, which can't be published on a static site, so the figures shown are realistic placeholders rather than current data.</p>
-            <p><a href="economic_dashboard_sample.html" target="_blank" class="document-button">View Sample Dashboard</a></p>
+            <h3>Live Dashboard</h3>
+            <p>Compare the United States with Oregon, Washington, and California. Choose a region or indicator group and switch between the last 24 months and the full available history. Each series links to its source.</p>
+            <p><a href="economic-dashboard.html" class="document-button">Open Live Dashboard</a></p>
 
             <h3>Conclusion</h3>
             <p>This project started as a way to check the state of the economy at a glance without clicking through a dozen government websites. It turned into an exercise in data-source judgment, honest presentation of contested reference points, and building a zero-dependency tool that just works when you run it.</p>
