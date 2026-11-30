@@ -243,6 +243,15 @@
             box-shadow: 0 8px 25px rgba(0, 0, 0, 0.35);
         }
 
+        #creative-work summary { cursor: pointer; list-style: none; }
+        #creative-work summary::-webkit-details-marker { display: none; }
+        #creative-work summary:focus-visible { outline: 3px solid #346aa0; outline-offset: 4px; }
+        .painting-gallery { display: grid; gap: 2rem; margin: 2rem auto 0; max-width: 50rem; }
+        .painting-gallery figure { margin: 0; }
+        .painting-gallery img { display: block; width: 100%; height: auto; max-height: 75vh; object-fit: contain; }
+        .painting-gallery figcaption { margin-top: .65rem; }
+        .exploded-view { clip-path: inset(0 0.5% 1% 0); }
+
         .modal {
             display: none;
             position: fixed;
@@ -450,6 +459,7 @@
                         <a href="#interests">Interests</a>
                         <a href="#education">Education</a>
                         <a href="#projects">Projects</a>
+                        <a href="#creative-work">Creative Work</a>
                         <a href="#about">About</a>
                         <a href="#contact">Contact</a>
                     </div>
@@ -491,6 +501,20 @@
             <a href="#" class="document-button" id="basketball-project-btn">Read: Basketball Shot Tracker</a>
             <a href="#" class="document-button" id="econ-dashboard-btn">Read: Economic Health Dashboard</a>
             <a href="#heatSinkModal" class="document-button" id="heat-sink-btn" aria-haspopup="dialog">Read: Liquid Nitrogen CPU Heat Sink</a>
+        </section>
+        <section id="creative-work" class="content-section">
+            <h3>Creative Work</h3>
+            <p>A showcase of my more creative work</p>
+            <details>
+                <summary class="document-button">Paintings</summary>
+                <div class="painting-gallery">
+                    <figure><img src="painting-self-portrait.jpg" width="1802" height="2048" loading="lazy" alt="Angular figure in mauve, ochre and black"><figcaption>self portrait</figcaption></figure>
+                    <figure><img src="painting-the-street.jpg" width="2048" height="1603" loading="lazy" alt="Dark angular street forms on a cream ground with an orange sweep"><figcaption>the street</figcaption></figure>
+                    <figure><img src="painting-the-coast.jpg" width="1856" height="2048" loading="lazy" alt="Broad pink and blue brushstrokes arranged in blocks"><figcaption>the coast</figcaption></figure>
+                    <figure><img src="painting-burnside.jpg" width="1536" height="2048" loading="lazy" alt="Blue and rust lines crossing a cream field"><figcaption>burnside</figcaption></figure>
+                    <figure><img src="painting-woman-and-child.jpg" width="1632" height="2048" loading="lazy" alt="Interlocking shapes in pink, burgundy and charcoal"><figcaption>woman and child</figcaption></figure>
+                </div>
+            </details>
         </section>
         <section id="about" class="content-section">
             <h3>About Me</h3>
@@ -823,7 +847,7 @@
             <h2 id="heat-sink-title">Liquid Nitrogen CPU Heat Sink</h2>
             <p>I designed this 45 × 45 mm copper cold plate for a CPU overclocking experiment. Heat travels from the processor’s heat spreader through the flat copper base and up into the square pins. Liquid nitrogen picks up that heat as it flows through the plate. As some of the nitrogen boils, it carries away energy as vapor.</p>
             <figure>
-                <img src="cold-plate-exploded.png" width="1094" height="1304" loading="lazy" alt="Exploded CAD view showing the square copper pins inside the recessed base and the two-port cover above it.">
+                <img class="exploded-view" src="cold-plate-exploded.png" width="1094" height="1304" loading="lazy" alt="Exploded CAD view showing the square copper pins inside the recessed base and the two-port cover above it.">
                 <figcaption>With the cover lifted, you can see the gaps that run between the rows of pins in both directions.</figcaption>
             </figure>
             <h3>Why square pins?</h3>
