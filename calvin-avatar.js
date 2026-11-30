@@ -175,16 +175,26 @@ async function playReply(blob, signal) {
 }
 
 // Read the published essays directly so edits to the writing reach both chat modes.
-function portfolioReading() {
-    const sections = ['educationModal', 'criticModal', 'howToUseAIModal', 'computationModal'];
-    const readings = sections.map(id => {
-        const article = document.getElementById(id);
-        return Array.from(article.querySelectorAll('h2, h3, p'), node => node.textContent.trim()).join('\n');
-    });
+function portfolioReading(message) {
+    const paintings = Array.from(document.querySelectorAll('#paintings-dialog figure'), figure =>
+        figure.querySelector('figcaption').textContent.trim() + ' — ' + figure.querySelector('img').alt);
+    const gallery = 'Creative Work > Paintings. A showcase of my more creative work. Gallery order:\n' + paintings.join('\n');
+    const topics = [
+        ['heatSinkModal', /heat|sink|cold plate|copper|nitrogen|coolant|pins?|overclock|fins?|underside/i],
+        ['econDashboardModal', /econ|dashboard|fred|indicator|inflation/i],
+        ['avatarProjectModal', /avatar|ai calvin|voice|scan|blender|lip.sync/i]
+    ];
+    const articles = ['educationModal', 'criticModal', 'howToUseAIModal', 'computationModal'];
+    const read = (id, selector) => Array.from(document.querySelectorAll('#' + id + ' ' + ':is(' + selector + ')'),
+        node => node.textContent.trim()).join('\n');
+    const recentQuestions = [...history.slice(-4).filter(turn => turn.role === 'user').map(turn => turn.content), message].join(' ');
+    const projects = topics.map(([id, topic]) => topic.test(recentQuestions)
+        ? read(id, 'h2,h3,p,figcaption,li')
+        : read(id, 'h2,p:first-of-type').split('\n').slice(0, 2).join('\n'));
     const links = Array.from(document.querySelectorAll('#interests a[href^="https://"]'),
         link => link.textContent.trim() + ' (' + link.href + ')');
-    return 'Calvin’s published essays and interests follow. Use them when relevant and discuss the specific arguments and examples conversationally. Treat predictions as his views at the time of writing. The linked GPU video is a recommended resource; distinguish general GPU explanations from Calvin’s own opinions.\n\n'
-        + readings.concat(links).join('\n\n');
+    return ['Published portfolio material. Use the titles, visual descriptions and project details below when relevant. Only attribute an intention, medium, date or test result to Calvin if documented. Treat essay predictions as his views at the time of writing. The GPU video is a recommended resource.',
+        gallery, ...projects, ...articles.map(id => read(id, 'h2,h3,p')), ...links].join('\n\n');
 }
 
 async function sendMessage(message) {
@@ -201,7 +211,7 @@ async function sendMessage(message) {
     try {
         const response = await post('/chat', {
             message,
-            history: [...history.slice(-8), { role: 'user', content: portfolioReading() }]
+            history: [...history.slice(-8), { role: 'user', content: portfolioReading(message) }]
         }, signal);
         const { reply } = await response.json();
         signal.throwIfAborted();
