@@ -243,9 +243,13 @@
             box-shadow: 0 8px 25px rgba(0, 0, 0, 0.35);
         }
 
-        #creative-work summary { cursor: pointer; list-style: none; }
-        #creative-work summary::-webkit-details-marker { display: none; }
-        #creative-work summary:focus-visible { outline: 3px solid #346aa0; outline-offset: 4px; }
+        #open-paintings { cursor: pointer; font-family: inherit; }
+        #paintings-dialog { position: fixed; inset: 0; border: 0; color: #1d1d1f; overscroll-behavior: contain; }
+        #paintings-dialog::backdrop { background: rgba(0, 0, 0, .8); backdrop-filter: blur(5px); }
+        body:has(#paintings-dialog[open]) { overflow: hidden; }
+        #paintings-dialog h2, .painting-gallery figcaption { text-align: center; }
+        #paintings-dialog form { position: sticky; top: 0; height: 0; text-align: right; z-index: 1; }
+        #paintings-dialog button { background: white; color: #515154; border: 0; border-radius: 50%; width: 36px; height: 36px; font-size: 28px; cursor: pointer; }
         .painting-gallery { display: grid; gap: 2rem; margin: 2rem auto 0; max-width: 50rem; }
         .painting-gallery figure { margin: 0; }
         .painting-gallery img { display: block; width: 100%; height: auto; max-height: 75vh; object-fit: contain; }
@@ -505,16 +509,7 @@
         <section id="creative-work" class="content-section">
             <h3>Creative Work</h3>
             <p>A showcase of my more creative work</p>
-            <details>
-                <summary class="document-button">Paintings</summary>
-                <div class="painting-gallery">
-                    <figure><img src="painting-self-portrait.jpg" width="1802" height="2048" loading="lazy" alt="Angular figure in mauve, ochre and black"><figcaption>self portrait</figcaption></figure>
-                    <figure><img src="painting-the-street.jpg" width="2048" height="1603" loading="lazy" alt="Dark angular street forms on a cream ground with an orange sweep"><figcaption>the street</figcaption></figure>
-                    <figure><img src="painting-the-coast.jpg" width="1856" height="2048" loading="lazy" alt="Broad pink and blue brushstrokes arranged in blocks"><figcaption>the coast</figcaption></figure>
-                    <figure><img src="painting-burnside.jpg" width="1536" height="2048" loading="lazy" alt="Blue and rust lines crossing a cream field"><figcaption>burnside</figcaption></figure>
-                    <figure><img src="painting-woman-and-child.jpg" width="1632" height="2048" loading="lazy" alt="Interlocking shapes in pink, burgundy and charcoal"><figcaption>woman and child</figcaption></figure>
-                </div>
-            </details>
+            <button type="button" class="document-button" id="open-paintings" aria-haspopup="dialog" aria-controls="paintings-dialog">Paintings</button>
         </section>
         <section id="about" class="content-section">
             <h3>About Me</h3>
@@ -840,6 +835,18 @@
             <p>This project combined a practical interest — tracking pickup games without needing to remember the score — with a chance to practice GUI development and applied data analysis in Python. The end result is a lightweight, self-contained desktop tool that grows more useful with every game played, since the analysis view draws on the entire game history.</p>
         </div>
     </div>
+
+    <dialog id="paintings-dialog" class="modal-content" aria-labelledby="paintings-title">
+        <form method="dialog"><button type="submit" aria-label="Close paintings" autofocus>&times;</button></form>
+        <h2 id="paintings-title">Paintings</h2>
+        <div class="painting-gallery">
+            <figure><img src="painting-self-portrait.jpg" width="1802" height="2048" loading="lazy" alt="Angular figure in mauve, ochre and black"><figcaption>self portrait</figcaption></figure>
+            <figure><img src="painting-the-street.jpg" width="2048" height="1603" loading="lazy" alt="Dark angular street forms on a cream ground with an orange sweep"><figcaption>the street</figcaption></figure>
+            <figure><img src="painting-the-coast.jpg" width="1856" height="2048" loading="lazy" alt="Broad pink and blue brushstrokes arranged in blocks"><figcaption>the coast</figcaption></figure>
+            <figure><img src="painting-burnside.jpg" width="1536" height="2048" loading="lazy" alt="Blue and rust lines crossing a cream field"><figcaption>burnside</figcaption></figure>
+            <figure><img src="painting-woman-and-child.jpg" width="1632" height="2048" loading="lazy" alt="Interlocking shapes in pink, burgundy and charcoal"><figcaption>woman and child</figcaption></figure>
+        </div>
+    </dialog>
 
     <div id="heatSinkModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="heat-sink-title">
         <div class="modal-content">
@@ -1294,6 +1301,18 @@
             }
 
             // Economic Dashboard modal functionality
+            const paintingsDialog = document.getElementById('paintings-dialog');
+            document.getElementById('open-paintings').addEventListener('click', () => {
+                paintingsDialog.showModal();
+                paintingsDialog.scrollTop = 0;
+            });
+            paintingsDialog.addEventListener('click', event => {
+                if (event.target !== paintingsDialog) return;
+                const bounds = paintingsDialog.getBoundingClientRect();
+                if (event.clientX < bounds.left || event.clientX > bounds.right ||
+                    event.clientY < bounds.top || event.clientY > bounds.bottom) paintingsDialog.close();
+            });
+
             const heatSinkButton = document.getElementById('heat-sink-btn');
             const heatSinkModal = document.getElementById('heatSinkModal');
             const heatSinkClose = heatSinkModal.querySelector('.close');
